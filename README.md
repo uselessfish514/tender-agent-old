@@ -1,14 +1,22 @@
-# 招标智能体后端
+# 招标智能体
 
-采购人侧招标智能体 MVP 后端，基于 FastAPI、LangGraph、SQLAlchemy 和 SQLite，包含市场调研、招标文件生成、招标文件合规检测三个工作流。市场调研 Agent 可调用产品搜索、厂商搜索、历史成交搜索和网页取证工具。
+采购人侧招标智能体 MVP，后端基于 FastAPI、LangGraph、SQLAlchemy 和 SQLite，前端基于 Vue 3 和 Vite。项目包含市场调研、招标文件生成、招标文件合规检测三个工作流。市场调研 Agent 可调用产品搜索、厂商搜索、历史成交搜索和网页取证工具。
 
 ## 环境要求
 
 - Git
 - Python 3.11（项目当前约束为 `>=3.11,<3.12`）
+- Node.js `>=20.19.0`（推荐使用 Node.js 22 LTS）
+- pnpm 11.25.0
 - Windows PowerShell；其他系统可直接使用对应 Shell 执行 Python 命令
 
 所有 Python 依赖统一声明在 `pyproject.toml`。不要提交个人虚拟环境、`.env`、数据库、上传文件或生成产物。
+
+安装 pnpm：
+
+```powershell
+npm install --global pnpm@11.25.0
+```
 
 ## 获取代码
 
@@ -121,6 +129,24 @@ python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 
 开发环境必须保持单个 Uvicorn worker，因为任务队列当前存放在进程内存中。
 
+## 启动前端
+
+先保持后端服务运行，再新开一个 PowerShell 窗口，在项目根目录执行：
+
+```powershell
+.\run-frontend.ps1
+```
+
+脚本会在首次运行时根据 `frontend/pnpm-lock.yaml` 安装锁定版本的依赖，然后启动 Vite 开发服务器。也可以手动执行：
+
+```powershell
+Set-Location frontend
+pnpm install --frozen-lockfile
+pnpm run dev
+```
+
+访问 <http://127.0.0.1:5173>。开发服务器会将 `/api` 请求代理到 <http://127.0.0.1:8000>。
+
 ## 测试与代码检查
 
 提交代码前至少运行：
@@ -128,6 +154,7 @@ python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```powershell
 python -m pytest
 python -m ruff check app tests
+pnpm --dir frontend run build
 ```
 
 如果修改了依赖，请更新 `pyproject.toml` 并在干净环境中重新执行安装和测试。不要只在本机环境中手动安装而不更新依赖声明。
@@ -135,7 +162,7 @@ python -m ruff check app tests
 ## 团队协作约定
 
 1. 开始开发前先拉取最新的 `main`，并从最新代码创建功能分支。
-2. 公共依赖只通过 `pyproject.toml` 维护，公共配置模板只通过 `.env.example` 维护。
+2. 后端依赖通过 `pyproject.toml` 维护；前端依赖通过 `frontend/package.json` 和 `frontend/pnpm-lock.yaml` 维护；公共配置模板通过 `.env.example` 维护。
 3. 真实密钥、`.env`、虚拟环境、缓存、数据库和 `data/` 目录不得提交。
 4. 数据库结构变化需要新增 Alembic migration，并验证 `python -m alembic upgrade head`。
 5. 提交前运行测试和 Ruff；涉及 API 变更时同步更新 README 和接口测试。
@@ -155,9 +182,11 @@ app/
   services/        文档、导出、规则、评分、任务和搜索服务
 alembic/            数据库迁移
 tests/              自动化测试
+frontend/           Vue 3 前端、路由、页面和 API 客户端
 .env.example        可提交的公共配置模板
 pyproject.toml      Python 版本、依赖和工具配置
 run.ps1             Windows 开发启动脚本
+run-frontend.ps1    Windows 前端启动脚本
 ```
 
 ## 任务流程

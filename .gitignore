@@ -9,6 +9,7 @@ dist/
 .test-tmp*/
 pytest-cache-files-*/
 .ruff_cache/
+.pnpm-store/
 .env
 data/
 *.db
@@ -16,3 +17,5 @@ data/
 frontend/node_modules/
 frontend/dist/
 .doc_review_v11/
+.docx_review/
+~$*
