@@ -35,6 +35,31 @@ class SourceChunk(Base):
     content: Mapped[str] = mapped_column(Text, nullable=False)
 
 
+class KnowledgeEntry(Base):
+    """人工维护的知识库条目；文本内容复用 documents/source_chunks，便于作为证据引用。"""
+
+    __tablename__ = "knowledge_entries"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    document_id: Mapped[str] = mapped_column(ForeignKey("documents.id"), nullable=False, unique=True, index=True)
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    category: Mapped[str] = mapped_column(String(32), nullable=False, default="other", index=True)
+    vendor: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    product_model: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    tags: Mapped[str] = mapped_column(String(500), nullable=False, default="")
+    note: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    source_kind: Mapped[str] = mapped_column(String(16), nullable=False, default="file")
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="active", index=True)
+    priority: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    chunk_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # 解析后正文的摘要：同一份资料另存/重导后二进制不同但内容相同时也能判重。
+    content_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
+
+
 class AgentTask(Base):
     __tablename__ = "agent_tasks"
 
@@ -82,5 +107,16 @@ class ReviewItem(Base):
     severity: Mapped[str] = mapped_column(String(16), nullable=False)
     message: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[str] = mapped_column(String(24), nullable=False, default="open")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class ReviewDecision(Base):
+    __tablename__ = "review_decisions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    task_id: Mapped[str] = mapped_column(ForeignKey("agent_tasks.id"), index=True)
+    revision_task_id: Mapped[str] = mapped_column(ForeignKey("agent_tasks.id"), index=True)
+    reviewer: Mapped[str] = mapped_column(String(120), nullable=False)
+    submission_json: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 

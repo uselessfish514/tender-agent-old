@@ -14,7 +14,7 @@ class ModelFactory:
             return "mock"
         return self.settings.model_for(agent_type) or "unconfigured"
 
-    def create(self, agent_type: str) -> ChatOpenAI | None:
+    def create(self, agent_type: str, timeout: int | None = None) -> ChatOpenAI | None:
         if self.settings.llm_mode == "mock":
             return None
         model = self.settings.model_for(agent_type)
@@ -25,7 +25,7 @@ class ModelFactory:
             api_key=self.settings.llm_api_key,
             base_url=self.settings.llm_base_url,
             temperature=self.settings.llm_temperature,
-            timeout=self.settings.llm_timeout_seconds,
+            timeout=timeout or self.settings.llm_timeout_seconds,
             max_retries=self.settings.llm_max_retries,
         )
 

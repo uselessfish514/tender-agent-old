@@ -18,11 +18,29 @@ class Settings(BaseSettings):
     upload_dir: Path = Path("./data/uploads")
     artifact_dir: Path = Path("./data/artifacts")
     max_upload_mb: int = Field(default=30, gt=0, le=500)
+    ocr_enabled: bool = False
+    ocr_language: str = "chi_sim+eng"
+    tesseract_path: str = "tesseract"
+    pdftoppm_path: str = "pdftoppm"
+    libreoffice_path: str | None = None
+    document_tool_timeout_seconds: int = Field(default=60, gt=0, le=300)
     web_search_enabled: bool = True
-    web_search_provider: Literal["duckduckgo"] = "duckduckgo"
+    web_search_provider: Literal["duckduckgo", "bailian"] = "duckduckgo"
     web_search_max_results: int = Field(default=6, ge=1, le=20)
     web_search_region: str = "cn-zh"
     web_search_timeout_seconds: int = Field(default=10, ge=1, le=60)
+
+    knowledge_base_enabled: bool = True
+    knowledge_top_k: int = Field(default=12, ge=1, le=60)
+    knowledge_max_chunks: int = Field(default=24, ge=1, le=120)
+    knowledge_min_score: float = Field(default=0.8, ge=0)
+    knowledge_chunks_per_document: int = Field(default=4, ge=1, le=40)
+    # 相关度排序偏爱反复出现型号名的封面页，额外补入命中"缺项字段/指标原文"的片段。
+    knowledge_gap_chunks: int = Field(default=6, ge=0, le=30)
+
+    # 厂商实时报价很难拿到；没有当前报价时，用最近一笔同型号中标单价作为参考价参与排名，
+    # 结果里会明确标注"历史成交参考价"，人工录入的实时报价优先级更高。
+    historical_price_as_reference: bool = True
 
     llm_mode: Literal["mock", "openai_compatible"] = "mock"
     llm_base_url: str | None = None
@@ -32,7 +50,9 @@ class Settings(BaseSettings):
     tender_generation_model: str | None = None
     compliance_review_model: str | None = None
     llm_temperature: float = Field(default=0.1, ge=0, le=2)
-    llm_timeout_seconds: int = Field(default=90, gt=0)
+    llm_timeout_seconds: int = Field(default=150, gt=0)
+    # 结构化输出要一次吐完整 JSON（评分条款可达数十条），比普通对话慢得多。
+    llm_structured_timeout_seconds: int = Field(default=300, gt=0)
     llm_max_retries: int = Field(default=2, ge=0, le=10)
 
     @field_validator("llm_base_url", "llm_api_key", "llm_model", mode="before")

@@ -16,6 +16,20 @@ data/
 *.sqlite3
 frontend/node_modules/
 frontend/dist/
+frontend/frontend/node_modules/
+frontend/frontend/node_modules.incomplete-backup/
+frontend/frontend/dist/
+frontend/frontend/dist-check*/
 .doc_review_v11/
 .docx_review/
 ~$*
+
+# 本地生成物与工作区数据
+output/
+.workbuddy/
+
+# 本地参考材料与个人文档，不入库
+案例1*/
+招标agent-开发修改意见*.docx
+面上项目申报*.docx
+.idea/

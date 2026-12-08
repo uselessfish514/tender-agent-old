@@ -7,12 +7,12 @@ def score_products(products: list[dict[str, Any]], weights: dict[str, float]) ->
     eligible_prices = [
         float(item["price"])
         for item in products
-        if item.get("meets_required", True) and item.get("price")
+        if item.get("meets_required", True) and item.get("ranking_eligible", True) and item.get("price")
     ]
     minimum_price = min(eligible_prices) if eligible_prices else None
     scored: list[dict[str, Any]] = []
     for product in products:
-        if not product.get("meets_required", True):
+        if not product.get("meets_required", True) or not product.get("ranking_eligible", True):
             continue
         price = product.get("price")
         price_score = (minimum_price / float(price) * 100) if minimum_price and price else 0.0

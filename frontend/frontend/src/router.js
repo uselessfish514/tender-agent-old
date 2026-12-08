@@ -7,6 +7,7 @@ import MarketResearchView from './views/MarketResearchView.vue'
 import TenderGenerationView from './views/TenderGenerationView.vue'
 import ComplianceReviewView from './views/ComplianceReviewView.vue'
 import DocumentsView from './views/DocumentsView.vue'
+import KnowledgeBaseView from './views/KnowledgeBaseView.vue'
 import TasksView from './views/TasksView.vue'
 import SettingsView from './views/SettingsView.vue'
 
@@ -19,6 +20,7 @@ const routes = [
   { path: '/projects/:id/tender', name: 'tender', component: TenderGenerationView, meta: { title: '招标文件编制' } },
   { path: '/projects/:id/review', name: 'review', component: ComplianceReviewView, meta: { title: '合规检测' } },
   { path: '/documents', name: 'documents', component: DocumentsView, meta: { title: '文档中心' } },
+  { path: '/knowledge', name: 'knowledge', component: KnowledgeBaseView, meta: { title: '知识库' } },
   { path: '/tasks', name: 'tasks', component: TasksView, meta: { title: '任务与审计' } },
   { path: '/settings', name: 'settings', component: SettingsView, meta: { title: '系统管理' } },
 ]

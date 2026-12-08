@@ -23,6 +23,33 @@ export const api = {
     return request('/api/v1/documents', { method: 'POST', body })
   },
   getDocument: (id) => request(`/api/v1/documents/${id}`),
+  knowledgeStats: () => request('/api/v1/knowledge/stats'),
+  knowledgeCategories: () => request('/api/v1/knowledge/categories'),
+  listKnowledge: (params = {}) => {
+    const search = new URLSearchParams(
+      Object.entries(params).filter(([, value]) => value !== '' && value !== null && value !== undefined),
+    )
+    return request(`/api/v1/knowledge/documents?${search.toString()}`)
+  },
+  uploadKnowledge(file, meta = {}) {
+    const body = new FormData()
+    body.append('file', file)
+    Object.entries(meta).forEach(([key, value]) => {
+      if (value !== '' && value !== null && value !== undefined) body.append(key, value)
+    })
+    return request('/api/v1/knowledge/documents', { method: 'POST', body })
+  },
+  createKnowledgeText: (payload) => request('/api/v1/knowledge/text', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+  }),
+  updateKnowledge: (id, payload) => request(`/api/v1/knowledge/documents/${id}`, {
+    method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+  }),
+  deleteKnowledge: (id) => request(`/api/v1/knowledge/documents/${id}`, { method: 'DELETE' }),
+  knowledgeChunks: (id) => request(`/api/v1/knowledge/documents/${id}/chunks`),
+  searchKnowledge: (payload) => request('/api/v1/knowledge/search', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+  }),
   createMarketResearch: (payload) => request('/api/v1/tasks/market-research', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
   }),
@@ -33,7 +60,17 @@ export const api = {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
   }),
   getTask: (id) => request(`/api/v1/tasks/${id}`),
+  listTasks(params = {}) {
+    const search = new URLSearchParams(
+      Object.entries(params).filter(([, value]) => value !== '' && value !== null && value !== undefined),
+    )
+    return request(`/api/v1/tasks?${search.toString()}`)
+  },
   getTaskResult: (id) => request(`/api/v1/tasks/${id}/result`),
+  getTaskReviews: (id) => request(`/api/v1/tasks/${id}/reviews`),
+  submitTaskReview: (id, payload) => request(`/api/v1/tasks/${id}/reviews`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+  }),
   artifactUrl: (url) => `${API_BASE}${url}`,
 }
 

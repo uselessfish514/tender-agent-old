@@ -13,6 +13,7 @@ from app.main import create_app
 @pytest.fixture()
 def client(tmp_path: Path):
     settings = Settings(
+        _env_file=None,
         database_url=f"sqlite:///{(tmp_path / 'test.db').as_posix()}",
         upload_dir=tmp_path / "uploads",
         artifact_dir=tmp_path / "artifacts",

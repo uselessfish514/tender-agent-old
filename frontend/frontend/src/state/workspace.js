@@ -70,3 +70,11 @@ export function attachProjectTask(projectId, type, taskId, result) {
 }
 
 export const openReviewCount = computed(() => workspace.tasks.filter((task) => task.status === 'needs_review').length)
+
+/** 清空浏览器端的项目/任务/文档缓存，回到全新工作区（不影响后端库）。 */
+export function resetWorkspace() {
+  workspace.projects.splice(0, workspace.projects.length)
+  workspace.tasks.splice(0, workspace.tasks.length)
+  workspace.documents.splice(0, workspace.documents.length)
+  localStorage.removeItem(STORAGE_KEY)
+}

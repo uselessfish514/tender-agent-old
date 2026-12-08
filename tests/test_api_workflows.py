@@ -16,7 +16,7 @@ def make_docx(text: str) -> bytes:
     return buffer.getvalue()
 
 
-def market_payload(count: int = 3) -> dict:
+def market_payload(count: int = 3, client=None) -> dict:
     products = []
     for index in range(count):
         products.append(
@@ -30,6 +30,21 @@ def market_payload(count: int = 3) -> dict:
                 "source_document_ids": [],
             }
         )
+        if client is not None:
+            quote = f"厂商{index + 1} 产品{index + 1} 容量100L 保修3年 稳定运行 三年保修 价格{100 + index * 10}元"
+            uploaded = client.post("/api/v1/documents", files={"file": ("evidence.docx", make_docx(quote))})
+            assert uploaded.status_code == 201
+            document_id = uploaded.json()["id"]
+            products[-1]["source_document_ids"] = [document_id]
+            products[-1]["facts"] = [
+                {"name": name, "value": value, "unit": unit, "category": category,
+                 "evidence": [{"document_id": document_id, "quote": quote}]}
+                for name, value, unit, category in [
+                    ("容量", 100, "L", "technical"), ("保修", 3, "年", "service"),
+                    ("稳定运行", True, None, "technical"), ("三年保修", True, None, "service"),
+                    ("价格", 100 + index * 10, "CNY", "price"),
+                ]
+            ]
     return {
         "requirement": {
             "title": "测试设备采购",
@@ -71,19 +86,19 @@ def test_health_and_document_upload(client):
 
 
 def test_three_agent_workflow_and_artifacts(client):
-    market_id, market_task = create_and_wait(client, "/api/v1/tasks/market-research", market_payload())
+    market_id, market_task = create_and_wait(client, "/api/v1/tasks/market-research", market_payload(client=client))
     assert market_task["status"] == "completed"
     market_result = client.get(f"/api/v1/tasks/{market_id}/result")
     assert market_result.status_code == 200
     assert len(market_result.json()["result"]["top_three"]) == 3
-    assert {item["kind"] for item in market_result.json()["artifacts"]} == {"json", "docx", "pdf"}
+    assert {item["kind"] for item in market_result.json()["artifacts"]} == {"json", "docx", "pdf", "xlsx"}
 
     tender_id, tender_task = create_and_wait(
         client,
         "/api/v1/tasks/tender-generation",
         {"market_research_task_id": market_id},
     )
-    assert tender_task["status"] == "completed"
+    assert tender_task["status"] == "needs_review"
     tender_result = client.get(f"/api/v1/tasks/{tender_id}/result").json()
     assert tender_result["result"]["vendor_coverage_count"] == 3
 
@@ -92,9 +107,9 @@ def test_three_agent_workflow_and_artifacts(client):
         "/api/v1/tasks/compliance-review",
         {"generation_task_id": tender_id},
     )
-    assert review_task["status"] == "completed"
+    assert review_task["status"] == "needs_review"
     review_result = client.get(f"/api/v1/tasks/{review_id}/result").json()
-    assert review_result["result"]["risk_counts"]["high"] == 0
+    assert any(f["category"] == "评分办法" for f in review_result["result"]["findings"])
     for artifact in review_result["artifacts"]:
         download = client.get(artifact["download_url"])
         assert download.status_code == 200
@@ -103,9 +118,9 @@ def test_three_agent_workflow_and_artifacts(client):
 
 def test_insufficient_coverage_and_uploaded_document_review(client):
     market_id, market_task = create_and_wait(
-        client, "/api/v1/tasks/market-research", market_payload(count=2)
+        client, "/api/v1/tasks/market-research", market_payload(count=2, client=client)
     )
-    assert market_task["status"] == "completed"
+    assert market_task["status"] == "needs_review"
     _, tender_task = create_and_wait(
         client,
         "/api/v1/tasks/tender-generation",
@@ -128,3 +143,22 @@ def test_insufficient_coverage_and_uploaded_document_review(client):
     assert result["risk_counts"]["high"] >= 2
     assert any(item["category"] == "厂商覆盖性" for item in result["findings"])
 
+
+def test_task_list_recovers_reviewable_run(client):
+    """The UI reopens a run from the task list when its browser cache is gone."""
+    market_id, _ = create_and_wait(
+        client, "/api/v1/tasks/market-research",
+        {"requirement": {"title": "便携式彩超采购项目"},
+         "weights": {"price": 0.4, "performance": 0.4, "service": 0.2}},
+    )
+    listed = client.get("/api/v1/tasks", params={"task_type": "market_research", "limit": 5})
+    assert listed.status_code == 200
+    entry = next(item for item in listed.json() if item["id"] == market_id)
+    assert entry["title"] == "便携式彩超采购项目"
+    reviews = client.get(f"/api/v1/tasks/{market_id}/reviews").json()
+    assert entry["open_review_items"] == len(reviews["items"])
+
+    needs_review = client.get("/api/v1/tasks", params={"status": "needs_review"}).json()
+    assert all(item["status"] == "needs_review" for item in needs_review)
+    assert any(item["id"] == market_id for item in needs_review)
+    assert client.get("/api/v1/tasks", params={"limit": 0}).status_code == 422

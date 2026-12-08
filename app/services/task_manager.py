@@ -62,6 +62,7 @@ class TaskManager:
                 "json": "application/json",
                 "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                 "pdf": "application/pdf",
+                "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             }
             for kind, path in paths.items():
                 self.repository.add_artifact(task_id, kind, mime_types[kind], path)
@@ -70,5 +71,28 @@ class TaskManager:
                 self.repository.add_review_items(task_id, review_items)
             self.repository.update_task(task_id, status=status, output=result)
         except Exception as exc:
+            # Model validation exceptions may embed sensitive generated/document text, so the
+            # stored message stays short; the file:line is what actually locates the bug.
             LOGGER.exception("Agent task %s failed", task_id)
-            self.repository.update_task(task_id, status="failed", error=str(exc))
+            self.repository.update_task(task_id, status="failed", error=_error_location(exc))
+
+
+def _error_location(exc: BaseException) -> str:
+    """`ValueError at market_researcher.py:552: message`, pointing inside this project."""
+    marker = _innermost_app_frame(exc)
+    message = str(exc) or type(exc).__name__
+    if not marker:
+        return f"{type(exc).__name__}: {message}"
+    return f"{type(exc).__name__} at {marker}: {message}"
+
+
+def _innermost_app_frame(exc: BaseException) -> str | None:
+    marker = None
+    tb = exc.__traceback__
+    while tb is not None:
+        filename = tb.tb_frame.f_code.co_filename.replace("\\", "/")
+        if "/app/" in filename and "site-packages" not in filename:
+            marker = f"{filename.rsplit('/app/', 1)[-1]}:{tb.tb_lineno}"
+        tb = tb.tb_next
+    return marker
+

@@ -14,6 +14,7 @@ from app.llm.factory import ModelFactory
 from app.repositories.repository import Repository
 from app.services.documents import DocumentService
 from app.services.exporter import ArtifactExporter
+from app.services.knowledge_base import KnowledgeBaseService
 from app.services.task_manager import TaskManager
 from app.services.web_search import WebSearchService
 
@@ -30,14 +31,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         model_factory = ModelFactory(app_settings)
         search_service = WebSearchService(app_settings)
         researcher = MarketResearcher(app_settings, model_factory, search_service)
-        workflows = WorkflowRunner(repository, model_factory, researcher)
+        document_service = DocumentService(app_settings, repository)
+        knowledge_service = KnowledgeBaseService(app_settings, repository, document_service)
+        workflows = WorkflowRunner(repository, model_factory, researcher, knowledge_service)
         task_manager = TaskManager(
-            repository, workflows, ArtifactExporter(app_settings.artifact_dir)
+            repository, workflows, ArtifactExporter(app_settings.artifact_dir, repository)
         )
         app.state.settings = app_settings
         app.state.database = database
         app.state.repository = repository
-        app.state.document_service = DocumentService(app_settings, repository)
+        app.state.document_service = document_service
+        app.state.knowledge_service = knowledge_service
         app.state.task_manager = task_manager
         await task_manager.start()
         try:
